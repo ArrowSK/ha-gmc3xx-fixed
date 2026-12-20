@@ -1,6 +1,7 @@
 {
   "domain": "gmc3xx",
   "name": "GMC3xx Radiation Monitor",
+  "categories": ["sensors"],
   "codeowners": ["@ArrowSK"],
   "config_flow": true,
   "documentation": "https://github.com/ArrowSK/ha-gmc3xx-fixed#hacs-native-integration",
