@@ -50,7 +50,7 @@ Home Assistant diagnostics omit the counter serial number and Linux device path.
 
 ## Migrating an existing MQTT installation
 
-Native integration 0.2.0 targets Home Assistant 2026.8 or later. For a single counter using the original eight YAML sensors with unique IDs prefixed by `gmc3xx_`, save their YAML and back up Home Assistant first. Stop the app, turn off its watchdog and automatic startup, remove only those MQTT definitions and restart Core. Select **Adopt legacy GMC3xx MQTT entities** during setup for that same counter. Leave this off for a new installation.
+Native integration 0.2.0 targets Home Assistant 2026.11 or later. For a single counter using the original eight YAML sensors with unique IDs prefixed by `gmc3xx_`, save their YAML and back up Home Assistant first. Stop the app, turn off its watchdog and automatic startup, remove only those MQTT definitions and restart Core. Select **Adopt legacy GMC3xx MQTT entities** during setup for that same counter. Leave this off for a new installation.
 
 Migration keeps the CPM, voltage, version, serial, temp, x, y and z IDs. Unsupported readings remain unknown. The legacy serial sensor exposes the identifier locally as before. Keep it out of public reports. Existing dose templates remain separate. Use a stable /dev/serial/by-id/ path to restrict reconnection to that port.
 

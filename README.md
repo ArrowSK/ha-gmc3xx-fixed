@@ -1,6 +1,6 @@
 # GMC3xx Radiation Monitor for Home Assistant
 
-For direct USB setup and migration from MQTT, read the [native integration guide](HACS.md). Home Assistant 2026.8 or later is required for the native integration.
+For direct USB setup and migration from MQTT, read the [native integration guide](HACS.md). Home Assistant 2026.11 or later is required for the native integration.
 
 This repository now provides two independent ways to use supported GQ GMC Geiger counters with Home Assistant:
 
