@@ -8,14 +8,30 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 
 from .const import (
-    CONF_APP_STOPPED, CONF_BAUD, CONF_HAS_DIAGNOSTICS, CONF_RESOLVED_PORT,
-    CONF_SCAN_INTERVAL, CONF_SERIAL_COMPAT, CONF_SERIAL_FULL, CONF_VERSION,
-    DEFAULT_BAUD, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL, DOMAIN, MAX_SCAN_INTERVAL,
-    MIN_SCAN_INTERVAL, SUPPORTED_BAUDS,
+    CONF_MIGRATE,
+    CONF_APP_STOPPED,
+    CONF_BAUD,
+    CONF_HAS_DIAGNOSTICS,
+    CONF_RESOLVED_PORT,
+    CONF_SCAN_INTERVAL,
+    CONF_SERIAL_COMPAT,
+    CONF_SERIAL_FULL,
+    CONF_VERSION,
+    DEFAULT_BAUD,
+    DEFAULT_PORT,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+    SUPPORTED_BAUDS,
 )
 from .gmc_protocol import (
-    GMCAmbiguousDeviceError, GMCError, GMCIdentity, GMCNotFoundError,
-    discover_compatible_devices, probe_port,
+    GMCAmbiguousDeviceError,
+    GMCError,
+    GMCIdentity,
+    GMCNotFoundError,
+    discover_compatible_devices,
+    probe_port,
 )
 
 CONF_PORT = "port"
@@ -27,7 +43,9 @@ def _probe(port: str, baud: str) -> GMCIdentity:
         if not matches:
             raise GMCNotFoundError("No compatible GMC counter was found")
         if len(matches) > 1:
-            raise GMCAmbiguousDeviceError("More than one compatible GMC counter was found")
+            raise GMCAmbiguousDeviceError(
+                "More than one compatible GMC counter was found"
+            )
         return matches[0]
     return probe_port(port, baud)
 
@@ -61,6 +79,7 @@ class GMC3xxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return self.async_create_entry(
                         title=identity.version,
                         data={
+                            CONF_MIGRATE: user_input.get(CONF_MIGRATE, False),
                             CONF_RESOLVED_PORT: identity.port,
                             CONF_BAUD: identity.baud,
                             CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
@@ -71,12 +90,18 @@ class GMC3xxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         },
                     )
         baud_choices = [DEFAULT_BAUD, *[str(value) for value in SUPPORTED_BAUDS]]
-        schema = vol.Schema({
-            vol.Required(CONF_APP_STOPPED, default=False): bool,
-            vol.Required(CONF_PORT, default=DEFAULT_PORT): str,
-            vol.Required(CONF_BAUD, default=DEFAULT_BAUD): vol.In(baud_choices),
-            vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): vol.All(
-                vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
-            ),
-        })
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_APP_STOPPED, default=False): bool,
+                vol.Optional(CONF_MIGRATE, default=False): bool,
+                vol.Required(CONF_PORT, default=DEFAULT_PORT): str,
+                vol.Required(CONF_BAUD, default=DEFAULT_BAUD): vol.In(baud_choices),
+                vol.Required(
+                    CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
+                ): vol.All(
+                    vol.Coerce(int),
+                    vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL),
+                ),
+            }
+        )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

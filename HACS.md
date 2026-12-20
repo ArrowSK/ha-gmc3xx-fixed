@@ -36,7 +36,7 @@ The integration deliberately does not invent a universal CPM-to-µSv/h conversio
 
 ## Protocol and recovery behavior
 
-The HACS implementation mirrors the working App reader rather than using a simplified serial parser. It waits for complete replies, clears stale input, retries incomplete transactions, keeps one serial connection open, permits correctly framed high CPM readings, validates identity and GMC-320 terminators, reconnects after serial failure, and searches for the same physical serial number if Linux assigns a different device path.
+The HACS implementation mirrors the working App reader rather than using a simplified serial parser. It waits for complete replies, clears stale input, retries incomplete transactions, keeps one serial connection open, permits correctly framed high CPM readings, validates identity and GMC-320 terminators, reconnects after serial failure, and checks the serial number on reconnect. A stable by-id path restricts reconnection to that path.
 
 ## Supported hardware
 
@@ -47,3 +47,11 @@ GMC-500/500+/600/600+ and GMC-800 families use different protocol/reply formats 
 ## Privacy and diagnostics
 
 Home Assistant diagnostics omit the counter serial number and Linux device path. They include firmware family, baud rate, polling interval, reconnect count and update status.
+
+## Migrating an existing MQTT installation
+
+Native integration 0.2.0 targets Home Assistant 2026.8 or later. For a single counter using the original eight YAML sensors with unique IDs prefixed by `gmc3xx_`, save their YAML and back up Home Assistant first. Stop the app, turn off its watchdog and automatic startup, remove only those MQTT definitions and restart Core. Select **Adopt legacy GMC3xx MQTT entities** during setup for that same counter. Leave this off for a new installation.
+
+Migration keeps the CPM, voltage, version, serial, temp, x, y and z IDs. Unsupported readings remain unknown. The legacy serial sensor exposes the identifier locally as before. Keep it out of public reports. Existing dose templates remain separate. Use a stable /dev/serial/by-id/ path to restrict reconnection to that port.
+
+For rollback after adoption, remove the native config entry to release its registry IDs, restore the saved MQTT YAML, restart Core and re-enable the app and watchdog. Verify the same IDs and fresh data. Never purge recorder data during a migration.

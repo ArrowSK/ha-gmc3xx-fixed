@@ -93,7 +93,7 @@ def _sanitize_ascii(raw: bytes) -> str:
 
 
 def _valid_rfc1201_version(version: str) -> bool:
-    return version.startswith("GMC-") and len(version) >= 8
+    return version.startswith(("GMC-280", "GMC-300", "GMC-320")) and len(version) >= 8
 
 
 def _model_has_320_diagnostics(version: str) -> bool:
@@ -161,12 +161,19 @@ class GMCDevice:
         try:
             self._flush_input()
             self._write_all(b"<HEARTBEAT0>>")
-            serial_obj.flush()
+            self._drain()
             time.sleep(GMC_HEARTBEAT_SETTLE)
             self._flush_input()
         except Exception:
             self.close()
             raise
+
+    def _drain(self) -> None:
+        assert self._serial is not None
+        try:
+            self._serial.flush()
+        except (OSError, serial.SerialException) as err:
+            raise GMCConnectionError("Unable to drain serial output") from err
 
     def _flush_input(self) -> None:
         if self._serial is None:
@@ -219,7 +226,7 @@ class GMCDevice:
                 self._flush_input()
                 self._write_all(command)
                 assert self._serial is not None
-                self._serial.flush()
+                self._drain()
                 return self._read_exact(reply_length, timeout)
             except GMCError as err:
                 last_error = err

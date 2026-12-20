@@ -117,6 +117,27 @@ def main():
     else:
         raise AssertionError("incomplete CPM reply was accepted")
     device.close()
+    responses = dict(FakeSerial.response_map)
+    responses[b"<GETVER>>"] = b"GMC-500 V4.123"
+    device = make_device(responses)
+    try:
+        device.open_and_identify(19200)
+    except protocol.GMCProtocolError:
+        assert not device.connected
+    else:
+        raise AssertionError("unsupported counter accepted")
+
+    class Disconnected(FakeSerial):
+        def flush(self):
+            raise OSError("USB disconnected")
+
+    device = protocol.GMCDevice("/dev/fake", serial_factory=Disconnected)
+    try:
+        device.open_and_identify(19200)
+    except protocol.GMCConnectionError:
+        assert not device.connected
+    else:
+        raise AssertionError("failed flush ignored")
     print("HACS protocol tests passed")
 
 

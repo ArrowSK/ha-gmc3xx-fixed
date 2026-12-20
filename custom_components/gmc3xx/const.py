@@ -5,6 +5,7 @@ from __future__ import annotations
 DOMAIN = "gmc3xx"
 PLATFORMS = ["sensor"]
 
+CONF_MIGRATE = "migrate_mqtt"
 CONF_APP_STOPPED = "app_stopped"
 CONF_BAUD = "baud"
 CONF_SCAN_INTERVAL = "scan_interval"

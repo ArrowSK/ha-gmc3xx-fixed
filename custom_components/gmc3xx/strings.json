@@ -9,12 +9,14 @@
           "app_stopped": "I have stopped the GMC3xx Home Assistant App",
           "port": "Serial port",
           "baud": "Baud rate",
-          "scan_interval": "Polling interval (seconds)"
+          "scan_interval": "Polling interval (seconds)",
+          "migrate_mqtt": "Adopt legacy GMC3xx MQTT entities"
         },
         "data_description": {
           "port": "Use auto to scan /dev/serial/by-id, /dev/ttyUSB and /dev/ttyACM. Enter a device path only for unusual setups.",
           "baud": "Auto uses the same supported RFC1201 baud-rate search as the companion App.",
-          "scan_interval": "Minimum 2 seconds. The default matches the App."
+          "scan_interval": "Minimum 2 seconds. The default matches the App.",
+          "migrate_mqtt": "Only for the same counter. Back up and remove its eight MQTT YAML sensors, then restart before selecting this option. Existing entity IDs and history are retained."
         }
       }
     },
