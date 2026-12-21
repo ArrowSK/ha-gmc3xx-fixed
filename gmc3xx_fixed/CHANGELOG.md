@@ -1,3 +1,9 @@
+## 1.2.1
+
+- Keep MQTT credentials out of publisher process arguments.
+- Require verified TLS by default for manual remote brokers.
+- Restrict watchdog access to Supervisor and bound concurrent checks.
+
 # Changelog
 
 ## 1.2.0 — 2026-08-12

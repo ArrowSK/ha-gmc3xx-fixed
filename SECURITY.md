@@ -34,7 +34,7 @@ The intended safety properties are:
 
 ## Credentials
 
-When `mqtt_server` is blank, the app can use the MQTT service details supplied to Home Assistant apps at runtime. When a manual/external broker is configured, credentials remain app options. Neither path should print credentials to normal logs.
+When `mqtt_server` is blank, the app can use the MQTT service details supplied to Home Assistant apps at runtime. When a manual/external broker is configured, credentials remain app options. The publisher reads credentials through a private temporary configuration file. The default manual policy requires verified TLS outside loopback.
 
 ## Dependency and base-image updates
 

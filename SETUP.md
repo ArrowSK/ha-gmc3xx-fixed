@@ -49,7 +49,7 @@ The internal app slug remains `gmc3xx_fixed` so upgrades from the earlier releas
 
 Existing app options are kept by Home Assistant during an update.
 
-If you already entered a manual MQTT server such as `localhost`, 1.2.0 will continue using it. Nothing is silently switched underneath a working installation.
+Existing manual broker addresses are retained. The default TLS policy requires verified TLS for a remote manual broker. Loopback brokers can continue to use plaintext.
 
 If you want to use Home Assistant's automatic MQTT service instead, clear the **MQTT server override** field and save the app configuration. The username/password fields are then ignored because Home Assistant supplies temporary service credentials directly to the app.
 

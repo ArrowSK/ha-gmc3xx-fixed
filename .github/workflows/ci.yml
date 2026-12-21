@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install validation tools
         run: |
@@ -43,7 +43,7 @@ jobs:
           assert repo['name'] == 'GMC3xx Home Assistant Apps'
           assert config['name'] == 'GMC3xx Radiation Monitor'
           assert config['slug'] == 'gmc3xx_fixed'
-          assert config['version'] == '1.2.0'
+          assert config['version'] == '1.2.1'
           assert config['arch'] == ['aarch64', 'amd64']
           assert config['init'] is False
           assert config['uart'] is True
@@ -91,6 +91,7 @@ jobs:
               'Robust serial-to-MQTT',
           )
 
+          supervisor_bridge_ips = {f'172.30.32.{host}' for host in (1, 2)}
           failures = []
           for path in Path('.').rglob('*'):
               if not path.is_file() or '.git' in path.parts:
@@ -101,7 +102,10 @@ jobs:
                   continue
               if email.search(text):
                   failures.append(f'{path}: email-like address present')
-              if private_ip.search(text):
+              ips = set(private_ip.findall(text))
+              if path.as_posix() == 'gmc3xx_fixed/run.sh':
+                  ips -= supervisor_bridge_ips
+              if ips:
                   failures.append(f'{path}: private IPv4 address present')
               for match in hex_identifier.finditer(text):
                   value = match.group(0).lower()
@@ -122,6 +126,7 @@ jobs:
         run: |
           bash -n gmc3xx_fixed/run.sh
           shellcheck --shell=bash gmc3xx_fixed/run.sh
+          bash tests/test_mqtt.sh
           grep -q 'gmc320 --stream' gmc3xx_fixed/run.sh
           ! grep -q 'gmc320 --sample' gmc3xx_fixed/run.sh
           grep -q "bashio::services mqtt" gmc3xx_fixed/run.sh
@@ -140,7 +145,7 @@ jobs:
       - name: Build Home Assistant app image
         run: |
           docker build \
-            --build-arg BUILD_VERSION=1.2.0 \
+            --build-arg BUILD_VERSION=1.2.1 \
             --build-arg BUILD_ARCH=amd64 \
             --tag gmc3xx-monitor:test \
             gmc3xx_fixed
