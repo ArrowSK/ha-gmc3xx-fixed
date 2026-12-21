@@ -11,6 +11,9 @@ configuration:
   mqtt_port:
     name: MQTT port
     description: Port used only with a manually configured MQTT server.
+  mqtt_tls:
+    name: Manual MQTT TLS policy
+    description: Auto requires verified TLS for non-loopback brokers. Select tls to require it on all addresses or plaintext to allow an unencrypted connection. Set the port to match the broker.
   mqtt_user:
     name: MQTT username
     description: Username used only with a manually configured MQTT server.

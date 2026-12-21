@@ -79,11 +79,11 @@ When this field is blank, the app uses Home Assistant's MQTT service API to obta
 
 To use a separate broker, enter its hostname/address here. The MQTT port, username and password options then become the manual connection settings.
 
-Existing installations that already contain a manual MQTT server keep using it after updating; 1.2.0 does not silently change a working broker configuration.
+Existing manual server addresses are retained on update. The TLS policy applies at the next app start.
 
-### MQTT port / username / password
+### MQTT TLS / port / username / password
 
-Used only when **MQTT server override** is set.
+Used only when **MQTT server override** is set. The default `mqtt_tls: auto` requires verified TLS for a manual broker outside this host. Use the broker’s TLS port and a certificate that matches the configured hostname and chains to a trusted CA. Select `tls` to require TLS on loopback too, or `plaintext` to explicitly allow cleartext on a trusted network. After upgrading, a manual remote broker that accepts only plaintext needs TLS enabled on the broker or the explicit `plaintext` setting.
 
 The password is stored as a Home Assistant app option and is never printed by the app.
 
@@ -148,7 +148,7 @@ A failed publication does not stop the serial reader. The app keeps trying. In a
 
 ### App problem
 
-The app exposes a small local health port for the Home Assistant Supervisor watchdog. If the app process stops responding, Supervisor can restart it.
+The app accepts watchdog connections from Supervisor and caps concurrent health checks. If the app process stops responding, Supervisor can restart it.
 
 ## Migration from the original/local add-on
 
@@ -167,7 +167,7 @@ Do not run both readers together.
 
 The internal slug remains `gmc3xx_fixed` so Home Assistant treats 1.2.0 as an update to the same installed app.
 
-Your existing options stay in place. If you already use a stable `/dev/serial/by-id/...` path, keep it. If you already use manual MQTT settings, they remain active. You can opt into the new automatic MQTT connection later by clearing **MQTT server override**.
+Your existing options stay in place. If you already use a stable `/dev/serial/by-id/...` path, keep it. Review the TLS policy above if you already use a manual remote broker. You can opt into the new automatic MQTT connection later by clearing **MQTT server override**.
 
 ## Home Assistant entities
 

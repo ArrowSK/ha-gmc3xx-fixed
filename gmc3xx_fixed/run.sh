@@ -7,12 +7,14 @@ MANUAL_MQTT_SERVER="$(bashio::config 'mqtt_server')"
 MANUAL_MQTT_PORT="$(bashio::config 'mqtt_port')"
 MANUAL_MQTT_USER="$(bashio::config 'mqtt_user')"
 MANUAL_MQTT_PASSWORD="$(bashio::config 'mqtt_password')"
+MANUAL_MQTT_TLS="$(bashio::config 'mqtt_tls')"
 DELAY="$(bashio::config 'repeat')"
 
 RETRY_SECONDS=5
 MQTT_TIMEOUT_SECONDS=15
 HEALTH_PORT=38121
 HEALTH_PID=""
+MQTT_CONFIG_DIR=""
 RESOLVED_PORT=""
 MQTT_SERVER=""
 MQTT_PORT=""
@@ -22,19 +24,21 @@ MQTT_SSL="false"
 MQTT_AUTO=0
 
 cleanup() {
+    if [[ -n "${MQTT_CONFIG_DIR}" ]]; then
+        rm -f -- "${MQTT_CONFIG_DIR}/mosquitto_pub"
+        rmdir -- "${MQTT_CONFIG_DIR}"
+    fi
     if [[ -n "${HEALTH_PID}" ]] && kill -0 "${HEALTH_PID}" 2>/dev/null; then
         kill "${HEALTH_PID}" 2>/dev/null || true
         wait "${HEALTH_PID}" 2>/dev/null || true
     fi
 }
-trap cleanup EXIT
-trap 'exit 0' TERM INT
 
 start_health_endpoint() {
     # The Supervisor watchdog only needs a TCP connection to succeed. Keep this
     # health listener deliberately independent from the serial/MQTT workers so
     # it can report whether the app process itself is alive.
-    socat "TCP-LISTEN:${HEALTH_PORT},reuseaddr,fork" EXEC:/bin/true >/dev/null 2>&1 &
+    socat "TCP4-LISTEN:${HEALTH_PORT},reuseaddr,bind=172.30.32.1,range=172.30.32.2/32,fork,max-children=2" EXEC:/bin/true >/dev/null 2>&1 &
     HEALTH_PID=$!
     sleep 0.1
     if ! kill -0 "${HEALTH_PID}" 2>/dev/null; then
@@ -115,7 +119,10 @@ resolve_mqtt() {
         MQTT_PORT="${MANUAL_MQTT_PORT}"
         MQTT_USER="${MANUAL_MQTT_USER}"
         MQTT_PASSWORD="${MANUAL_MQTT_PASSWORD}"
-        MQTT_SSL="false"
+        MQTT_SSL=true
+        case "${MANUAL_MQTT_TLS:-auto}:${MQTT_SERVER}" in
+            plaintext:*|auto:localhost|auto:127.0.0.1|auto:::1) MQTT_SSL=false ;;
+        esac
         return 0
     fi
 
@@ -139,32 +146,42 @@ resolve_mqtt() {
     return 0
 }
 
-build_mqtt_args() {
-    local topic="$1"
-    MQTT_ARGS=(
-        -h "${MQTT_SERVER}"
-        -p "${MQTT_PORT}"
-        -t "${topic}"
-        -q 0
+write_mqtt_credentials() {
+    # Mosquitto 2.0 reads one option per line, with a 1024-byte buffer.
+    local LC_ALL=C value
+    for value in "${MQTT_USER}" "${MQTT_PASSWORD}"; do
+        if [[ "${value}" == *$'\r'* || "${value}" == *$'\n'* || ${#value} -gt 1019 ]]; then
+            bashio::log.error "MQTT credentials must fit on one Mosquitto configuration line"
+            return 1
+        fi
+    done
+    (
+        umask 077
+        {
+            if [[ -n "${MQTT_USER}" ]]; then
+                printf -- '-u %s\n' "${MQTT_USER}"
+            fi
+            if [[ -n "${MQTT_PASSWORD}" ]]; then
+                printf -- '-P %s\n' "${MQTT_PASSWORD}"
+            fi
+        } >"${MQTT_CONFIG_DIR}/mosquitto_pub"
     )
-
-    if [[ -n "${MQTT_USER}" ]]; then
-        MQTT_ARGS+=( -u "${MQTT_USER}" )
-    fi
-    if [[ -n "${MQTT_PASSWORD}" ]]; then
-        MQTT_ARGS+=( -P "${MQTT_PASSWORD}" )
-    fi
-    if [[ "${MQTT_SSL}" == "true" ]]; then
-        MQTT_ARGS+=( --tls-use-os-certs )
-    fi
 }
 
 mqtt_publish_once() {
     local topic="$1"
     local payload="$2"
-    build_mqtt_args "${topic}"
-    timeout "${MQTT_TIMEOUT_SECONDS}s" \
-        mosquitto_pub "${MQTT_ARGS[@]}" -m "${payload}" >/dev/null 2>&1
+    local args=(-h "${MQTT_SERVER}" -p "${MQTT_PORT}" -t "${topic}" -q 0)
+
+    write_mqtt_credentials || return 1
+    if [[ "${MQTT_SSL}" == "true" ]]; then
+        args+=( --tls-use-os-certs )
+    fi
+    XDG_CONFIG_HOME="${MQTT_CONFIG_DIR}" timeout "${MQTT_TIMEOUT_SECONDS}s" \
+        mosquitto_pub "${args[@]}" -m "${payload}" >/dev/null 2>&1
+    local status=$?
+    rm -f -- "${MQTT_CONFIG_DIR}/mosquitto_pub"
+    return "${status}"
 }
 
 publish_payload() {
@@ -187,6 +204,15 @@ publish_payload() {
     return 1
 }
 
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+    return
+fi
+trap cleanup EXIT
+trap 'exit 0' TERM INT
+MQTT_CONFIG_DIR="$(mktemp -d)" || exit 1
+if [[ -n "${MANUAL_MQTT_SERVER}" && "${MANUAL_MQTT_TLS}" == "plaintext" ]]; then
+    bashio::log.warning "Manual MQTT is configured to allow plaintext"
+fi
 start_health_endpoint
 
 bashio::log.info "Starting GMC3xx Radiation Monitor"

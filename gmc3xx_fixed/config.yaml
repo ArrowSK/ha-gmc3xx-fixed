@@ -1,6 +1,6 @@
 name: "GMC3xx Radiation Monitor"
 description: "Reads supported GQ GMC Geiger counters over USB and sends their measurements to MQTT"
-version: "1.2.0"
+version: "1.2.1"
 slug: "gmc3xx_fixed"
 url: "https://github.com/ArrowSK/ha-gmc3xx-fixed"
 arch:
@@ -20,6 +20,7 @@ options:
   baud: "auto"
   mqtt_server: ""
   mqtt_port: 1883
+  mqtt_tls: "auto"
   mqtt_user: ""
   mqtt_password: ""
   repeat: 5
@@ -28,6 +29,7 @@ schema:
   baud: str
   mqtt_server: str
   mqtt_port: port
+  mqtt_tls: "list(auto|tls|plaintext)"
   mqtt_user: str
   mqtt_password: password
   repeat: "int(2,3600)"
